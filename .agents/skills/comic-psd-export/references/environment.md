@@ -6,19 +6,21 @@
 
 ## 檢查與配置
 
+只配置 Ideogram 4.6 時使用 `--methods ideogram`。需有原生 Ideogram4Scheduler、Ideogram46Snapback、LanPaint 和 Inpaint Crop and Stitch。可複用 Qwen 的文字編碼器和 Klein 的 VAE。跨機執行時將範例網址換成使用者提供的 ComfyUI 服務地址。
+
 ```powershell
-.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py plan --methods klein qwen
-.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py check --methods klein qwen --comfy-root "<ComfyUI>" --python "<ComfyPython>" --server http://127.0.0.1:8188
+.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py plan --methods klein qwen ideogram
+.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py check --methods klein qwen ideogram --comfy-root "<ComfyUI>" --python "<ComfyPython>" --server http://127.0.0.1:8188
 ```
 
-`plan` 產生方案，不寫環境；`check` 檢查本機檔案／節點並可查服務，快速存在檢查不是權重雜湊驗證。`verify` 讀取完整模型計算 SHA-256，會花時間。模型、節點固定來源在 `repair_workflows/setup_manifest.json`，兩方法的 API JSON 位於各方法子目錄，所有檔案都隨本工程交付。
+`plan` 產生方案，不寫環境；`check` 檢查本機檔案／節點並可查服務，快速存在檢查不是權重雜湊驗證。`verify` 讀取完整模型計算 SHA-256，會花時間。模型、節點固定來源在 `repair_workflows/setup_manifest.json`，各方法的 API JSON 位於各方法子目錄，所有檔案都隨本工程交付。
 
 在使用者已授權配置環境的範圍內執行：
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py download-models --methods klein qwen --comfy-root "<ComfyUI>"
-.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py install-nodes --methods klein qwen --comfy-root "<ComfyUI>" --python "<ComfyPython>" --install-requirements
-.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py verify --methods klein qwen --comfy-root "<ComfyUI>" --server http://127.0.0.1:8188
+.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py download-models --methods klein qwen ideogram --comfy-root "<ComfyUI>"
+.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py install-nodes --methods klein qwen ideogram --comfy-root "<ComfyUI>" --python "<ComfyPython>" --install-requirements
+.\.venv\Scripts\python.exe scripts/setup_repair_workflows.py verify --methods klein qwen ideogram --comfy-root "<ComfyUI>" --server http://127.0.0.1:8188
 ```
 
 下載統一使用 Hugging Face 固定 revision，支援續傳並驗證大小及 SHA-256 後才完成落盤。Klein 主模型可能要求在 HF 接受授權並設定 `HF_TOKEN`；存取失敗要告知使用者，不能換成近似模型。不要在訊息、報告或 Git 中輸出 token。

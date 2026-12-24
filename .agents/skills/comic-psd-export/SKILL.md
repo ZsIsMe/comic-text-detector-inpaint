@@ -1,6 +1,6 @@
 ---
 name: comic-psd-export
-description: 支援「生成去字 PSD」及「使用 MeoJSON 生成預排版 PSD」。去字可使用 LaMa、Klein 和 Qwen；預排版用每話的 Meo.json 和可選的作品共用 .ini，將譯文加入已有的去字 PSD。
+description: 支援「生成去字 PSD」及「使用 MeoJSON 生成預排版 PSD」。去字可使用 LaMa、Klein、Qwen 和 Ideogram 4.6；預排版用每話的 Meo.json 和可選的作品共用 .ini，將譯文加入已有的去字 PSD。
 ---
 
 # 去字 PSD 與 MeoJSON 預排版 PSD
@@ -11,8 +11,9 @@ description: 支援「生成去字 PSD」及「使用 MeoJSON 生成預排版 PS
 
 ## 生成去字 PSD
 
-- 「生成去字 PSD」沿用 LaMa、Klein、Qwen 三種修復；若使用者指定方法或頁碼，按指定範圍執行。呼叫下列入口時明確傳入所選方法；只需 LaMa 時省略額外方法。
-- 額外方法 ID 為 `klein9b_fp8_lanpaint`、`qwen21_int8_convrot`。每套方法使用自己的完整已測工作流，不互相串聯或替換權重／量化版本。
+- 「生成去字 PSD」沿用 LaMa、Klein、Qwen、Ideogram 4.6 四種修復；若使用者指定方法或頁碼，按指定範圍執行。呼叫下列入口時明確傳入所選方法；只需 LaMa 時省略額外方法。
+- 額外方法 ID 為 `klein9b_fp8_lanpaint`、`qwen21_int8_convrot`、`ideogram46_int8_lanpaint_snapback`。每套方法使用自己的完整已測工作流，不互相串聯或替換權重／量化版本。
+- 指定「Ideogram 4.6」「Snapback」或「Ideogram 回貼版」時，額外方法選 `ideogram46_int8_lanpaint_snapback`。使用通用漫畫去字提示詞、1024 × 1024 局部裁剪、LanPaint、Snapback 和 9 px 羽化回貼。Klein 僅指回貼方式，不要因此加跑 Klein 模型。只取最終回貼結果，不輸出中間對照圖。
 - 額外方法需要可用的 ComfyUI；先用 `check_repair_environment` 檢查所選方法。節點或文件名可用不等於權重雜湊已驗證。
 - 缺環境或模型時讀 [環境準備](references/environment.md)，使用本倉庫安裝工具生成方案，按使用者的配置授權執行。保留對方既有環境；已安裝的不同節點版本或不同權重需清楚報告，不能偷偷更新或換成近似模型。
 
@@ -32,7 +33,7 @@ description: 支援「生成去字 PSD」及「使用 MeoJSON 生成預排版 PS
 ### 輸出與驗收
 
 - 所選方法都要生成對應透明修復 PNG，並同步加入同頁 PSD。每套方法都從同一已填色底圖獨立生成。
-- 空 OTHER 跳過生成，空差分不產生透明 PNG 或空圖層。LaMa 以自己的有效修補 Mask 出圖；Klein／Qwen 使用已驗證的差分規則並保護填色與人工擦除。
+- 空 OTHER 跳過生成，空差分不產生透明 PNG 或空圖層。LaMa 以自己的有效修補 Mask 出圖；Klein／Qwen／Ideogram 使用已驗證的差分規則並保護填色與人工擦除。
 - 增強導出先在版本資料夾生成並驗證本批所有 PSD，保留各方法素材及任務記錄。整批驗證通過後，將所選頁面的成品放回工程的 `ctd_inpainted/psd_assets/psds/`，直接替換同名 PSD，不另建備份。保留原圖、正式 raw 及本批以外的頁面。
 - 逐頁核對正式目錄中的 PSD 與已驗證成品的 SHA-256；全部一致才回報完成，並提供正式目錄路徑。
 - LaMa 修補層預設顯示，額外候選預設隱藏。若所選方法失敗或舊 PSD 未包含新素材，應報未完成，不把缺層 PSD 算成功。

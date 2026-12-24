@@ -33,9 +33,9 @@ class RepairSetupTests(unittest.TestCase):
         self.node = {'directory': 'test-node', 'repo': 'https://github.com/example/test-node.git',
                      'commit': 'a' * 40}
 
-    def test_manifest_has_six_exact_models_and_four_public_pinned_nodes(self):
+    def test_manifest_has_seven_exact_models_and_four_public_pinned_nodes(self):
         manifest = setup.load_manifest()
-        self.assertEqual(len(manifest['models']), 6)
+        self.assertEqual(len(manifest['models']), 7)
         self.assertEqual(len(manifest['nodes']), 4)
         for model in manifest['models'].values():
             self.assertEqual(set(model['sources']), {'huggingface'})

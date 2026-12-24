@@ -19,7 +19,7 @@ from scripts import batch_export_psd as batch
 from scripts.batch_export_common import paths_for, preflight_project, raw_hashes
 
 
-METHODS = ('klein9b_fp8_lanpaint', 'qwen21_int8_convrot')
+METHODS = ('klein9b_fp8_lanpaint', 'qwen21_int8_convrot', 'ideogram46_int8_lanpaint_snapback')
 
 
 def flat_lama(image, mask):
@@ -113,8 +113,9 @@ class MultiPsdExportTests(unittest.TestCase):
         result = self.generate(progress=lambda *args: stages.append(args))
         self.assertTrue(result['complete'])
         self.assertEqual(raw_hashes(self.folder), before)
-        self.assertEqual(len(FakeClient.calls), 2)
-        first, second = FakeClient.calls
+        self.assertEqual(len(FakeClient.calls), len(METHODS))
+        first, second, third = FakeClient.calls
+        np.testing.assert_array_equal(first[2], third[2])
         np.testing.assert_array_equal(first[2], second[2])
         np.testing.assert_array_equal(first[3], self.page['other'])
         self.assertEqual(first[2].dtype, np.uint8)
@@ -124,12 +125,12 @@ class MultiPsdExportTests(unittest.TestCase):
         psd = PSDImage.open(result['created'][0])
         self.assertEqual([layer.name for layer in psd], ['bg', 'overlay-manual',
             'lama_large_512px', *METHODS])
-        self.assertEqual([layer.visible for layer in psd], [True, True, True, False, False])
-        for layer, method in zip(list(psd)[-2:], METHODS):
+        self.assertEqual([layer.visible for layer in psd], [True, True, True] + [False] * len(METHODS))
+        for layer, method in zip(list(psd)[-len(METHODS):], METHODS):
             png = imread(Path(result['assets_dir']) / method / '01.png', cv2.IMREAD_UNCHANGED)
             np.testing.assert_array_equal(np.rint(layer.numpy() * 255).astype(np.uint8),
                                           png[:, :, [2, 1, 0, 3]])
-        self.assertEqual(stages[-1][4:], (4, 4))
+        self.assertEqual(stages[-1][4:], (5, 5))
 
     def test_16bit_background_preserved_and_extra_repairs_promoted_to_depth(self):
         imwrite(self.source, self.base.astype(np.uint16) * 257)
@@ -181,7 +182,7 @@ class MultiPsdExportTests(unittest.TestCase):
         build = export.export_page_psd
 
         def checked_build(*args, **kwargs):
-            self.assertEqual(len(FakeClient.calls), 4)
+            self.assertEqual(len(FakeClient.calls), 2 * len(METHODS))
             return build(*args, **kwargs)
 
         with patch.object(export, 'export_page_psd', side_effect=checked_build):

@@ -3,7 +3,8 @@
   "provenance": {
     "verified": "2026-11-17",
     "models": "Hugging Face model API blobs LFS SHA-256 and sizes match the previously verified local ModelScope metadata; no model bodies downloaded for this inventory.",
-    "nodes": "Git remotes and clean HEAD from the tested installation. LayerStyle ZIP installation matched all 143 .py/.toml/LICENSE Git blob identities against the pinned public Git tree."
+    "nodes": "Git remotes and clean HEAD from the tested installation. LayerStyle ZIP installation matched all 143 .py/.toml/LICENSE Git blob identities against the pinned public Git tree.",
+    "ideogram": "2026-12-24: verified SHA-256 and byte counts on the three archived test weights. The community INT8 UNet matches the pinned Hugging Face LFS metadata."
   },
   "comfy_installation": {
     "manual": "https://docs.comfy.org/installation/manual_install",
@@ -24,9 +25,10 @@
     },
     "notes": [
       "ConvRot and Qwen 2.1 are supplied by the pinned ComfyUI core, not private loader scripts.",
-      "Both validated workflows select comfy kitchen attention; availability must be checked on the chosen machine. These recorded versions are a tested baseline, not automatic upgrade commands.",
+      "Klein and Qwen select comfy kitchen attention. These recorded versions are a tested baseline, not automatic upgrade commands.",
       "Klein is the distilled 9B FP8 model, not base 9B or 4B. The Hugging Face repository is gated; accept its license and set HF_TOKEN when necessary.",
-      "Six external models are optional; none is needed by the existing LaMa-only export."
+      "All external models are optional for LaMa-only export.",
+      "Ideogram 4.6 was tested on ComfyUI 0.48.0 with native Ideogram4Scheduler and Ideogram46Snapback. The older 0.45.3 baseline applies to Klein and Qwen only."
     ]
   },
   "methods": {
@@ -95,6 +97,44 @@
         "SaveImage",
         "ModelAttentionBackend"
       ]
+    },
+    "ideogram46_int8_lanpaint_snapback": {
+      "label": "Ideogram 4.6 Dev INT8 ConvRot + LanPaint + Snapback, 12 steps",
+      "models": [
+        "ideogram_unet",
+        "qwen_text_encoder",
+        "klein_vae"
+      ],
+      "nodes": [
+        "lanpaint",
+        "crop_stitch"
+      ],
+      "required_classes": [
+        "BasicGuider",
+        "CLIPLoader",
+        "CLIPTextEncode",
+        "GetImageSize",
+        "GrowMask",
+        "Ideogram46Snapback",
+        "Ideogram4Scheduler",
+        "InpaintCropImproved",
+        "InpaintStitchImproved",
+        "KSamplerSelect",
+        "LanPaint_ImageEncode",
+        "LanPaint_MaskBlend",
+        "LanPaint_SamplerCustomAdvanced",
+        "LoadImage",
+        "LoadImageMask",
+        "RandomNoise",
+        "ReferenceMultiLatent",
+        "ResizeImageMaskNode",
+        "SaveImage",
+        "ThresholdMask",
+        "UNETLoader",
+        "VAEDecode",
+        "VAELoader"
+      ],
+      "tested_comfyui_version": "0.48.0"
     }
   },
   "models": {
@@ -196,6 +236,23 @@
           "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
           "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
           "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/vae/qwen_image_2.1_vae_bf16.safetensors",
+          "gated": false
+        }
+      }
+    },
+    "ideogram_unet": {
+      "filename": "ideogram46_dev_int8_convrot.safetensors",
+      "category": "diffusion_models",
+      "size": 9906560448,
+      "sha256": "e0dc1b361b9126b97ead8b41d685d8434b3c4fdc96865626d3bec6d364622216",
+      "loader": "UNETLoader",
+      "loader_input": "unet_name",
+      "sources": {
+        "huggingface": {
+          "repo": "AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8",
+          "revision": "61876bda7abd3dfbe27ebfd9b714419074ab5eb8",
+          "path": "ideogram46_dev_int8_convrot.safetensors",
+          "url": "https://huggingface.co/AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8/resolve/61876bda7abd3dfbe27ebfd9b714419074ab5eb8/ideogram46_dev_int8_convrot.safetensors",
           "gated": false
         }
       }

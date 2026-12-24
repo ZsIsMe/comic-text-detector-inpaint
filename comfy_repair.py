@@ -25,7 +25,8 @@ import cv2
 import numpy as np
 
 
-METHOD_IDS = ('klein9b_fp8_lanpaint', 'qwen21_int8_convrot')
+METHOD_IDS = ('klein9b_fp8_lanpaint', 'qwen21_int8_convrot',
+              'ideogram46_int8_lanpaint_snapback')
 WORKFLOW_ROOT = Path(__file__).resolve().parent / 'repair_workflows'
 _UNRESOLVED = {'submitting', 'submission_unknown', 'submitted', 'completed_remote'}
 
@@ -238,7 +239,14 @@ def _dynamic_field(field, definitions):
     template = options.get('template', {})
     names = (template.get('names', options.get('names', []))
              if isinstance(template, dict) else options.get('names', []))
-    return name in names
+    if names or not isinstance(template, dict):
+        return name in names
+    # ReferenceMultiLatent uses zero-based image0 ... image99.
+    stem, limit = template.get('prefix'), template.get('max')
+    if not stem or not isinstance(limit, int) or not name.startswith(stem):
+        return False
+    suffix = name[len(stem):]
+    return suffix.isascii() and suffix.isdecimal() and 0 <= int(suffix) < limit
 
 
 class ComfyRepairClient:
@@ -316,10 +324,29 @@ class ComfyRepairClient:
                     definitions = {}
                     for category in ('required', 'optional', 'hidden'):
                         definitions.update(schema.get('input', {}).get(category, {}))
+                    # V3 dynamic combos expose dotted fields only for the selected mode.
+                    required = dict(schema.get('input', {}).get('required', {}))
+                    for parent, spec in list(definitions.items()):
+                        if not spec or spec[0] != 'COMFY_DYNAMICCOMBO_V3':
+                            continue
+                        selected = node['inputs'].get(parent)
+                        options = spec[1].get('options', [])
+                        choice = next((item for item in options if item['key'] == selected), None)
+                        if choice is None:
+                            if parent in node['inputs']:
+                                missing_inputs.append({'node': node_id, 'class_type': class_type,
+                                                       'input': parent, 'reason': 'unsupported mode'})
+                            continue
+                        for kind in ('required', 'optional'):
+                            for child, field_spec in choice['inputs'].get(kind, {}).items():
+                                name = f'{parent}.{child}'
+                                definitions[name] = field_spec
+                                if kind == 'required':
+                                    required[name] = field_spec
                     for field in node['inputs']:
                         if field not in definitions and not _dynamic_field(field, definitions):
                             missing_inputs.append({'node': node_id, 'class_type': class_type, 'input': field})
-                    for field, definition in schema.get('input', {}).get('required', {}).items():
+                    for field, definition in required.items():
                         if field not in node['inputs'] and not any(
                                 _dynamic_field(name, {field: definition}) for name in node['inputs']):
                             missing_inputs.append({'node': node_id, 'class_type': class_type,

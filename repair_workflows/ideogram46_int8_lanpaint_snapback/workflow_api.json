@@ -1,0 +1,376 @@
+{
+  "55": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "source.png"
+    },
+    "_meta": {
+      "title": "原图"
+    }
+  },
+  "64": {
+    "class_type": "LoadImageMask",
+    "inputs": {
+      "image": "other_mask.png",
+      "channel": "red"
+    },
+    "_meta": {
+      "title": "other_mask · 白色为待修区域"
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ideogram46_dev_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Ideogram 4.6 · INT8 ConvRot"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "ideogram4",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Qwen3-VL 8B · INT8"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "FLUX.2 VAE"
+    }
+  },
+  "9": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Remove the Japanese lettering and sound effects overlaid directly on the manga artwork. Reconstruct the local ink lines, screentones, and textures behind the letters. Leave existing blank speech balloons, lettering in speech balloons, faces, backgrounds, panel borders, and page numbers intact.",
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "漫画去字指令"
+    }
+  },
+  "60": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "74",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "采样尺寸"
+    }
+  },
+  "59": {
+    "class_type": "ReferenceMultiLatent",
+    "inputs": {
+      "resolution": "keep resolution",
+      "positive": [
+        "9",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "images.image0": [
+        "74",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "参考图编码"
+    }
+  },
+  "15": {
+    "class_type": "Ideogram4Scheduler",
+    "inputs": {
+      "steps": 12,
+      "width": [
+        "60",
+        0
+      ],
+      "height": [
+        "60",
+        1
+      ],
+      "mu": 1.25,
+      "std": 2.25,
+      "alpha": 0.25
+    },
+    "_meta": {
+      "title": "官方 12 步时间表"
+    }
+  },
+  "11": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    },
+    "_meta": {
+      "title": "固定种子"
+    }
+  },
+  "10": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "_meta": {
+      "title": "Euler"
+    }
+  },
+  "12": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "59",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "条件引导"
+    }
+  },
+  "13": {
+    "class_type": "LanPaint_SamplerCustomAdvanced",
+    "inputs": {
+      "LanPaint_NumSteps": 2,
+      "LanPaint_Lambda": 5.0,
+      "LanPaint_StepSize": 0.2,
+      "LanPaint_PromptMode": "Image First",
+      "LanPaint_Info": "LanPaint Custom Sampler Adv.",
+      "noise": [
+        "11",
+        0
+      ],
+      "guider": [
+        "12",
+        0
+      ],
+      "sampler": [
+        "10",
+        0
+      ],
+      "sigmas": [
+        "15",
+        0
+      ],
+      "latent_image": [
+        "72",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "LanPaint 采样 · 2 次迭代"
+    }
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "13",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "解码"
+    }
+  },
+  "61": {
+    "class_type": "Ideogram46Snapback",
+    "inputs": {
+      "change_threshold": 15,
+      "blur": 8,
+      "feather": 60,
+      "shade_match": true,
+      "image": [
+        "66",
+        0
+      ],
+      "reference": [
+        "74",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "默认 Snapback"
+    }
+  },
+  "69": {
+    "class_type": "ThresholdMask",
+    "inputs": {
+      "value": 0.5,
+      "mask": [
+        "64",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "二值化采样遮罩"
+    }
+  },
+  "70": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "tapered_corners": true,
+      "mask": [
+        "69",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "采样遮罩 · 扩张 8 px"
+    }
+  },
+  "74": {
+    "class_type": "InpaintCropImproved",
+    "inputs": {
+      "downscale_algorithm": "bilinear",
+      "upscale_algorithm": "bicubic",
+      "preresize": false,
+      "preresize_mode": "ensure minimum resolution",
+      "preresize_min_width": 1024,
+      "preresize_min_height": 1024,
+      "preresize_max_width": 16384,
+      "preresize_max_height": 16384,
+      "mask_fill_holes": true,
+      "mask_expand_pixels": 0,
+      "mask_invert": false,
+      "mask_blend_pixels": 32,
+      "mask_hipass_filter": 0.1,
+      "extend_for_outpainting": false,
+      "extend_up_factor": 1.0,
+      "extend_down_factor": 1.0,
+      "extend_left_factor": 1.0,
+      "extend_right_factor": 1.0,
+      "context_from_mask_extend_factor": 1.2,
+      "output_resize_to_target_size": true,
+      "output_target_width": 1024,
+      "output_target_height": 1024,
+      "output_padding": "32",
+      "device_mode": "gpu (much faster)",
+      "image": [
+        "55",
+        0
+      ],
+      "mask": [
+        "70",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Klein 裁剪 · 1024 × 1024"
+    }
+  },
+  "72": {
+    "class_type": "LanPaint_ImageEncode",
+    "inputs": {
+      "image": [
+        "74",
+        1
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "mask": [
+        "74",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "编码原始局部图和采样遮罩"
+    }
+  },
+  "66": {
+    "class_type": "ResizeImageMaskNode",
+    "inputs": {
+      "resize_type": "match size",
+      "resize_type.crop": "disabled",
+      "scale_method": "bilinear",
+      "input": [
+        "14",
+        0
+      ],
+      "resize_type.match": [
+        "74",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "解码结果对齐原始局部图"
+    }
+  },
+  "76": {
+    "class_type": "LanPaint_MaskBlend",
+    "inputs": {
+      "blend_overlap": 9,
+      "image1": [
+        "74",
+        1
+      ],
+      "image2": [
+        "61",
+        0
+      ],
+      "mask": [
+        "74",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "Klein 回贴 · 9 px 局部羽化"
+    }
+  },
+  "79": {
+    "class_type": "InpaintStitchImproved",
+    "inputs": {
+      "stitcher": [
+        "74",
+        0
+      ],
+      "inpainted_image": [
+        "76",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Klein 最终回贴"
+    }
+  },
+  "80": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "ideogram46/stitched",
+      "images": [
+        "79",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Klein 最终回贴"
+    }
+  }
+}

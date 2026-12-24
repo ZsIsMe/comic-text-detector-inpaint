@@ -6,14 +6,15 @@
 | --- | --- |
 | `klein9b_fp8_lanpaint` | FLUX.2 Klein **9B FP8 distilled**、Qwen3 8B FP8 Mixed、FLUX.2 VAE；LanPaint，4 steps、CFG 1、Euler/simple、NumSteps 2 |
 | `qwen21_int8_convrot` | Qwen Image 2.1 INT8 ConvRot、Qwen3-VL 8B INT8 ConvRot、專用 BF16 VAE；25 steps、CFG 1、Euler/simple |
+| `ideogram46_int8_lanpaint_snapback` | Ideogram 4.6 Dev INT8 ConvRot、Qwen3-VL 8B INT8 ConvRot、FLUX.2 VAE，1024 × 1024 局部裁剪，Euler 12 步，LanPaint 2 次，Snapback（閾值 15、模糊 8、羽化 60、Shade Match），9 px 融合回貼 |
 
-使用本機已測 API 工作流。Klein 使用實際批量試跑的 LanPaint_KSampler 版本；不宣稱與另一份使用 CustomAdvanced sampler 的 UI 工作流完全相同。兩方法各自從原圖＋solid 合成底圖生成，不互相串接；輸入的 OTHER 由工作流擴張 8px。額外透明素材使用完整結果與底圖的 RGB 最大差值 ≥12、3px 橢圓閉運算、保留至少 16px 的八連通區、向外擴張 8px，再扣除 solid 與人工擦除保護。差分不再與 OTHER 相交。
+使用本機已測 API 工作流。Klein 使用實際批量試跑的 LanPaint_KSampler 版本；不宣稱與另一份使用 CustomAdvanced sampler 的 UI 工作流完全相同。各方法各自從原圖＋solid 合成底圖生成，不互相串接；輸入的 OTHER 由工作流擴張 8px。額外透明素材使用完整結果與底圖的 RGB 最大差值 ≥12、3px 橢圓閉運算、保留至少 16px 的八連通區、向外擴張 8px，再扣除 solid 與人工擦除保護。差分不再與 OTHER 相交。
 
 ## 交付內容與環境
 
-`comfy_repair.py`、`repair_workflows/` 的兩套 API JSON／方法清單／安裝清單、`scripts/setup_repair_workflows.py`、批量導出腳本和 Skill 全部隨倉庫交付，不需要作者其他工程。工作流只使用 ComfyUI 和公開節點；第三方節點由安裝工具從固定公開提交取得，不把整個 ComfyUI 複製進本工程。
+`comfy_repair.py`、`repair_workflows/` 的三套 API JSON／方法清單／安裝清單、`scripts/setup_repair_workflows.py`、批量導出腳本和 Skill 全部隨倉庫交付，不需要作者其他工程。工作流只使用 ComfyUI 和公開節點；第三方節點由安裝工具從固定公開提交取得，不把整個 ComfyUI 複製進本工程。
 
-模型權重不提交 Git。六個權重的固定 Hugging Face revision、大小與 SHA-256，以及四個節點套件的固定 Git 提交，記錄於 `repair_workflows/setup_manifest.json`。配置方式見 [環境準備](../.agents/skills/comic-psd-export/references/environment.md)。本機驗證的 ComfyUI 為 0.45.3；其他環境以實際節點 schema、模型與單頁試跑結果判斷相容性。
+模型權重不提交 Git。各權重的固定 Hugging Face revision、大小與 SHA-256，以及四個節點套件的固定 Git 提交，記錄於 `repair_workflows/setup_manifest.json`。配置方式見 [環境準備](../.agents/skills/comic-psd-export/references/environment.md)。Klein 和 Qwen 原測試環境為 ComfyUI 0.45.3，Ideogram 工作流原測試環境為 0.48.0；其他環境以實際節點 schema、模型與單頁試跑結果判斷相容性。
 
 ## MCP
 
@@ -21,8 +22,8 @@
 
 ```text
 list_app_instances()
-check_repair_environment(extra_methods=["klein9b_fp8_lanpaint", "qwen21_int8_convrot"])
-start_psd_export(extra_methods=["klein9b_fp8_lanpaint", "qwen21_int8_convrot"],
+check_repair_environment(extra_methods=["klein9b_fp8_lanpaint", "qwen21_int8_convrot", "ideogram46_int8_lanpaint_snapback"])
+start_psd_export(extra_methods=["klein9b_fp8_lanpaint", "qwen21_int8_convrot", "ideogram46_int8_lanpaint_snapback"],
                  start_page=1, end_page=1, instance_id="目標視窗 ID")
 get_job_status(job_id="返回的 job_id", instance_id="同一視窗 ID")
 ```
@@ -38,7 +39,7 @@ get_job_status(job_id="返回的 job_id", instance_id="同一視窗 ID")
 先保存工程並停止其他程序修改相同資料夾。此命令遞迴查找 root 下的 v2 工程，逐工程、逐頁執行：
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/batch_export_psd.py --root "漫畫根目錄" --report-dir "報告目錄" --extra-methods klein9b_fp8_lanpaint qwen21_int8_convrot --comfy-url http://127.0.0.1:8188
+.\.venv\Scripts\python.exe scripts/batch_export_psd.py --root "漫畫根目錄" --report-dir "報告目錄" --extra-methods klein9b_fp8_lanpaint qwen21_int8_convrot ideogram46_int8_lanpaint_snapback --comfy-url http://127.0.0.1:8188
 ```
 
 `--preflight-only` 只檢查工程資料；Comfy 環境另用配置工具或 MCP 預檢。可加 `--model-map mapping.json` 和 `--export-name trial_001`。省略額外方法及 export-name 時，沿用既有 LaMa 輸出契約。
@@ -47,7 +48,7 @@ get_job_status(job_id="返回的 job_id", instance_id="同一視窗 ID")
 
 增強導出位於 `ctd_inpainted/psd_assets/ai_exports/<export_name>/`，預設新建唯一版本；MCP 使用任務 ID 作版本名。指定相同 export_name 可續跑，名稱為 1–80 個英數字、底線或連字號，首字元須為英數字。
 
-每個版本包含 solid、other_mask、LaMa、所選方法的透明 PNG，`repair_masks/<方法>/`、`workflow_results/<方法>/` 完整生成結果、`workflow_jobs/<方法>/` 任務記錄及 `psds/`。PSD 底層為 bg，接著是有效 solid、預設顯示的 LaMa、預設隱藏的 Klein／Qwen 候選。空 OTHER 不呼叫模型；空結果不生成透明修復 PNG 或空圖層。
+每個版本包含 solid、other_mask、LaMa、所選方法的透明 PNG，`repair_masks/<方法>/`、`workflow_results/<方法>/` 完整生成結果、`workflow_jobs/<方法>/` 任務記錄及 `psds/`。PSD 底層為 bg，接著是有效 solid、預設顯示的 LaMa、預設隱藏的 Klein／Qwen／Ideogram 候選。空 OTHER 不呼叫模型；空結果不生成透明修復 PNG 或空圖層。
 
 先完成所有頁的素材，再從落盤 PNG 組裝 PSD，組裝不重新推論。任一所選方法失敗，該頁不算完成。素材、輸入、工作流與配置摘要及檔案雜湊用於續跑；已有或人工修改的 PSD 保留，摘要不符時報 stale／未完成。原圖與正式 raw 不回寫。
 

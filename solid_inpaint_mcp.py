@@ -103,7 +103,7 @@ def check_repair_environment(
 ) -> dict:
     """Check selected ComfyUI repair workflows without submitting generation.
 
-    Methods are klein9b_fp8_lanpaint and qwen21_int8_convrot. Missing nodes or
+    Methods are klein9b_fp8_lanpaint, qwen21_int8_convrot and ideogram46_int8_lanpaint_snapback. Missing nodes or
     weights are reported for setup; filenames alone do not verify weight hashes.
     This check runs in the bridge, never blocking the GUI's event loop.
     """
@@ -124,7 +124,7 @@ def start_psd_export(
 ) -> dict:
     """Save GUI edits and start PSD materials plus layered PSD export.
 
-    LaMa works without ComfyUI when extra_methods is empty. Selected Klein/Qwen
+    LaMa works without ComfyUI when extra_methods is empty. Selected Klein/Qwen/Ideogram
     methods each generate a transparent PNG and a matching hidden PSD layer.
     Enhanced exports use a new version directory by default; keep export_name
     to resume that run. Existing PSDs are preserved. Returns a job_id immediately;

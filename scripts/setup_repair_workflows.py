@@ -23,7 +23,8 @@ import uuid
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = REPO_ROOT / 'repair_workflows' / 'setup_manifest.json'
-ALIASES = {'klein': 'klein9b_fp8_lanpaint', 'qwen': 'qwen21_int8_convrot'}
+ALIASES = {'klein': 'klein9b_fp8_lanpaint', 'qwen': 'qwen21_int8_convrot',
+           'ideogram': 'ideogram46_int8_lanpaint_snapback'}
 
 
 def load_manifest(path=MANIFEST_PATH):
@@ -327,7 +328,7 @@ def install_node(comfy_root, node, *, python=None, requirements=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('list', 'plan', 'check', 'verify', 'download-models', 'install-nodes'))
-    parser.add_argument('--methods', nargs='+', help='klein, qwen, or the canonical method IDs; default both')
+    parser.add_argument('--methods', nargs='+', help='klein, qwen, ideogram, or canonical method IDs; default all')
     parser.add_argument('--comfy-root', type=Path)
     parser.add_argument('--python', type=Path, help='Explicit Python executable belonging to ComfyUI')
     parser.add_argument('--model-map', type=Path, help='JSON mapping model IDs or filenames to reusable actual paths')

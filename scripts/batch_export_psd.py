@@ -358,7 +358,7 @@ def main(argv=None):
     parser.add_argument('--report-dir', type=Path, required=True)
     parser.add_argument('--preflight-only', action='store_true')
     parser.add_argument('--extra-methods', nargs='*', default=[],
-                        help='Additional methods: klein9b_fp8_lanpaint qwen21_int8_convrot')
+                        help='Additional methods: klein9b_fp8_lanpaint qwen21_int8_convrot ideogram46_int8_lanpaint_snapback')
     parser.add_argument('--comfy-url', default='http://127.0.0.1:8188')
     parser.add_argument('--model-map', type=Path, help='JSON file with ComfyUI model role mappings')
     parser.add_argument('--export-name', help='Reuse a named isolated export for resuming')

@@ -24,7 +24,10 @@ def registry():
         for node in graph.values():
             schema = nodes.setdefault(node['class_type'], {'input': {'required': {}, 'optional': {}}})
             for field in node['inputs']:
-                if field.startswith('images.'):
+                if field == 'images.image0':
+                    schema['input']['optional']['images'] = ['COMFY_AUTOGROW_V3', {
+                        'template': {'prefix': 'image', 'min': 1, 'max': 100}}]
+                elif field.startswith('images.'):
                     schema['input']['required']['images'] = ['COMFY_AUTOGROW_V3', {
                         'template': {'input': {'required': {'image': ['IMAGE', {}]}},
                                      'names': ['image_' + str(n) for n in range(1, 17)], 'min': 0}}]
@@ -214,7 +217,7 @@ class ComfyRepairTests(unittest.TestCase):
                 hf = node['sources']['huggingface']
                 self.assertIn('/resolve/' + hf['revision'] + '/', hf['url'])
                 self.assertFalse(node['identity_verified'])
-        self.assertEqual(len(seen), 6)
+        self.assertEqual(seen, set(setup['models']))
 
     def test_setup_manifest_bytes_change_invalidates_cache_without_reading_model_weights(self):
         self.run_page()
@@ -235,6 +238,33 @@ class ComfyRepairTests(unittest.TestCase):
         self.assertNotEqual(before['fingerprint'], after['fingerprint'])
         self.assertEqual(self.fake.submit_count, 2)
         self.assertFalse(any(path.suffix in ('.safetensors', '.ckpt', '.pt') for path in reads))
+
+    def test_ideogram_stitches_only_the_blended_snapback_and_validates_dynamic_fields(self):
+        method = 'ideogram46_int8_lanpaint_snapback'
+        manifest, graph, _, _ = repair._definition(method)
+        self.assertEqual([k for k, v in graph.items() if v['class_type'] == 'SaveImage'],
+                         [manifest['io']['output_node']])
+        self.assertEqual(graph['80']['inputs']['images'], ['79', 0])
+        self.assertEqual(graph['79']['inputs']['inpainted_image'], ['76', 0])
+        self.assertEqual(graph['76']['inputs']['image2'], ['61', 0])
+        self.assertEqual(graph['76']['inputs']['blend_overlap'], 9)
+        self.assertEqual(graph['61']['class_type'], 'Ideogram46Snapback')
+        self.assertEqual(graph['15']['inputs']['steps'], 12)
+        self.assertEqual(graph['13']['inputs']['LanPaint_NumSteps'], 2)
+        self.assertEqual(graph['64']['inputs']['channel'], 'red')
+        self.assertEqual(graph['70']['inputs']['expand'], 8)
+        fields = self.fake.object_info['ResizeImageMaskNode']['input']['required']
+        children = {key.split('.')[1]: fields.pop(key) for key in list(fields) if '.' in key}
+        fields['resize_type'] = ['COMFY_DYNAMICCOMBO_V3', {'options': [
+            {'key': 'match size', 'inputs': {'required': children}},
+            {'key': 'other', 'inputs': {'required': {'width': ['INT']}}}]}]
+        self.assertTrue(self.client.check([method])['ready'])
+        children.pop('match')
+        issues = self.client.check([method])['missing_inputs']
+        self.assertEqual([v['input'] for v in issues], ['resize_type.match'])
+        spec = self.fake.object_info['ReferenceMultiLatent']['input']['optional']
+        self.assertFalse(repair._dynamic_field('images.image100', spec))
+        self.assertFalse(repair._dynamic_field('images.image_0', spec))
 
     def test_qwen_dynamic_input_fields_are_explicitly_validated(self):
         self.assertTrue(self.client.check((repair.METHOD_IDS[1],))['ready'])

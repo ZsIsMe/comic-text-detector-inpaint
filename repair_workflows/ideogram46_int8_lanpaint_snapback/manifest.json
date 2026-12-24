@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "method_id": "ideogram46_int8_lanpaint_snapback",
+  "title": "Ideogram 4.6 Dev INT8 ConvRot + LanPaint + Snapback",
+  "workflow_file": "workflow_api.json",
+  "io": {
+    "image_node": "55",
+    "mask_node": "64",
+    "output_node": "80"
+  },
+  "seed": {
+    "node": "11",
+    "input": "noise_seed",
+    "default": 42
+  },
+  "model_nodes": {
+    "unet": {
+      "node": "1",
+      "input": "unet_name",
+      "class_type": "UNETLoader",
+      "filename": "ideogram46_dev_int8_convrot.safetensors",
+      "sha256": "e0dc1b361b9126b97ead8b41d685d8434b3c4fdc96865626d3bec6d364622216",
+      "identity_verified": false,
+      "setup_model_id": "ideogram_unet",
+      "size": 9906560448,
+      "category": "diffusion_models",
+      "sources": {
+        "huggingface": {
+          "repo": "AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8",
+          "revision": "61876bda7abd3dfbe27ebfd9b714419074ab5eb8",
+          "path": "ideogram46_dev_int8_convrot.safetensors",
+          "url": "https://huggingface.co/AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8/resolve/61876bda7abd3dfbe27ebfd9b714419074ab5eb8/ideogram46_dev_int8_convrot.safetensors",
+          "gated": false
+        }
+      }
+    },
+    "clip": {
+      "node": "2",
+      "input": "clip_name",
+      "class_type": "CLIPLoader",
+      "filename": "qwen3vl_8b_int8_convrot.safetensors",
+      "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f",
+      "identity_verified": false,
+      "setup_model_id": "qwen_text_encoder",
+      "size": 9350798360,
+      "category": "text_encoders",
+      "sources": {
+        "huggingface": {
+          "repo": "Comfy-Org/Qwen-Image-2.1",
+          "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+          "path": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+          "gated": false
+        }
+      }
+    },
+    "vae": {
+      "node": "3",
+      "input": "vae_name",
+      "class_type": "VAELoader",
+      "filename": "flux2-vae.safetensors",
+      "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+      "identity_verified": false,
+      "setup_model_id": "klein_vae",
+      "size": 336211292,
+      "category": "vae",
+      "sources": {
+        "huggingface": {
+          "repo": "Comfy-Org/flux2-klein-9B",
+          "revision": "1138ce884c8e977cdacacbe779784fec4426bb3f",
+          "path": "split_files/vae/flux2-vae.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/flux2-klein-9B/resolve/1138ce884c8e977cdacacbe779784fec4426bb3f/split_files/vae/flux2-vae.safetensors",
+          "gated": false
+        }
+      }
+    }
+  },
+  "required_nodes": [
+    "BasicGuider",
+    "CLIPLoader",
+    "CLIPTextEncode",
+    "GetImageSize",
+    "GrowMask",
+    "Ideogram46Snapback",
+    "Ideogram4Scheduler",
+    "InpaintCropImproved",
+    "InpaintStitchImproved",
+    "KSamplerSelect",
+    "LanPaint_ImageEncode",
+    "LanPaint_MaskBlend",
+    "LanPaint_SamplerCustomAdvanced",
+    "LoadImage",
+    "LoadImageMask",
+    "RandomNoise",
+    "ReferenceMultiLatent",
+    "ResizeImageMaskNode",
+    "SaveImage",
+    "ThresholdMask",
+    "UNETLoader",
+    "VAEDecode",
+    "VAELoader"
+  ],
+  "tested_comfyui_version": "0.48.0",
+  "dependency_setup_manifest": "../setup_manifest.json",
+  "custom_node_dependencies": [
+    {
+      "package": "LanPaint",
+      "version": "2.1.0",
+      "repository": "https://github.com/scraed/LanPaint",
+      "commit": "2d7912f9a5efe5ece8de334c7ca18317b8288c39"
+    },
+    {
+      "package": "ComfyUI-Inpaint-CropAndStitch",
+      "version": "3.0.12",
+      "repository": "https://github.com/lquesada/ComfyUI-Inpaint-CropAndStitch",
+      "commit": "3617559bcb9d15ff60b24c6800701402eb2cd478"
+    }
+  ],
+  "diff_policy": {
+    "version": "rgb-diff12-close3-area16-dilate8-protected-v1",
+    "max_rgb_delta_min": 12,
+    "close_ellipse_size": 3,
+    "component_min_area": 16,
+    "dilate_ellipse_radius": 8,
+    "intersect_other": false
+  },
+  "input_mask_policy": "original OTHER, unexpanded; workflow GrowMask performs its tested 8px growth",
+  "model_verification": "Readiness checks model dropdown filenames only; this is not SHA-256 model identity verification."
+}
