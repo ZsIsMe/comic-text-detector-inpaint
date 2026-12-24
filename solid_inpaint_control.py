@@ -270,6 +270,8 @@ class ControlServer(QObject):
         finally:
             widget.deleteLater()
         settings = self.window.settings
+        if params.get('mask_mode') != 'text' and settings.value('detector/rfdetr/force_sfx_other', False, type=bool):
+            params['force_sfx_other'] = True
         try:
             shrink = float(settings.value('bubble/shrink_percent', 2.0))
         except (TypeError, ValueError):
@@ -377,16 +379,7 @@ class ControlServer(QObject):
         detector = params.get('detector') or defaults['detector']
         if detector not in DETECTOR_LABELS:
             raise ControlError('bad_request', '不支援的文字偵測模型。')
-        if detector == defaults['detector']:
-            detector_params = dict(defaults['detector_params'])
-        else:
-            widget_class = getattr(sys.modules[type(w).__module__], 'DetectorSelectorWidget')
-            widget = widget_class(w.settings)
-            try:
-                widget.buttons[detector].setChecked(True)
-                detector_params = widget.selected_detector_params()
-            finally:
-                widget.deleteLater()
+        detector_params = dict(defaults['detector_params'])
         overrides = params.get('detector_params')
         if overrides is not None and not isinstance(overrides, dict):
             raise ControlError('bad_request', 'detector_params 必須是 object。')
@@ -549,6 +542,7 @@ class ControlServer(QObject):
         schema = {
             'device': {'auto', 'cuda', 'mps', 'cpu'},
             'inpaint_mask_dilate': ('int', 0, 64),
+            'force_sfx_other': ('bool',),
             'mask_mode': {'text_onomatopoeia', 'text', 'onomatopoeia', 'all'},
         }
         for name, value in values.items():
@@ -557,6 +551,8 @@ class ControlServer(QObject):
                 raise ControlError('bad_request', f'{detector} 不支援參數 {name}。')
             if isinstance(rule, set):
                 valid = value in rule if isinstance(value, str) else False
+            elif rule[0] == 'bool':
+                valid = type(value) is bool
             elif rule[0] == 'int':
                 valid = type(value) is int and rule[1] <= value <= rule[2]
             if not valid:

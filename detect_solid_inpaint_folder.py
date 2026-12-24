@@ -675,6 +675,7 @@ def _solid_overlay_from_mask(
     protected: np.ndarray | None = None,
     jpeg_source: bool = False,
     bubble_direct_white: bool = False,
+    force_sfx_mask: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
     if len(img.shape) == 2:
         color_img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
@@ -682,7 +683,15 @@ def _solid_overlay_from_mask(
         color_img = img[:, :, :3].copy()
     height, width = mask.shape[:2]
     text_mask = np.where(mask > 0, 255, 0).astype(np.uint8)
-    boxes = _merge_boxes(_component_boxes(text_mask), GROUP_MERGE_PX, width, height)
+    classification_mask = text_mask
+    forced = None
+    if force_sfx_mask is not None:
+        if force_sfx_mask.shape != text_mask.shape:
+            raise ValueError('擬聲詞 Mask 尺寸與原圖不一致。')
+        forced = np.where(force_sfx_mask > 0, 255, 0).astype(np.uint8)
+        classification_mask = text_mask.copy()
+        classification_mask[forced > 0] = 0
+    boxes = _merge_boxes(_component_boxes(classification_mask), GROUP_MERGE_PX, width, height)
     repair_kernel = _kernel(REPAIR_EXPAND_PX)
     ring_kernel = _kernel(SAMPLE_RING_PX)
     overlay = np.zeros((height, width, 4), dtype=np.uint8)
@@ -694,7 +703,7 @@ def _solid_overlay_from_mask(
         BACKGROUND_WAND_ROI_PADDING_PX, BACKGROUND_WAND_SEED_SEARCH_PX + 1, SAMPLE_RING_PX, 5)
 
     for box in boxes:
-        roi, local_text, offset = _block_roi(text_mask, box, block_padding)
+        roi, local_text, offset = _block_roi(classification_mask, box, block_padding)
         if not np.any(local_text):
             continue
         repair_area, sample_ring = _sample_ring_for_local_text(text_mask[roi], local_text, repair_kernel, ring_kernel)
@@ -726,12 +735,16 @@ def _solid_overlay_from_mask(
         accepted = bubble_overlay[:, :, 3] > 0
         overlay[accepted] = bubble_overlay[accepted]
         other_mask[accepted] = 0
+    if forced is not None and np.any(forced):
+        forced_area = cv2.dilate(forced, repair_kernel) > 0
+        overlay[forced_area] = 0
+        other_mask[forced_area] = 255
     if protected is not None:
         overlay[protected > 0] = 0
         other_mask[(protected > 0) & (cv2.dilate(text_mask, repair_kernel) > 0)] = 255
     for record, box in zip(debug_blocks, boxes):
         record['local_is_solid'] = record['is_solid']
-        roi, local_text, _ = _block_roi(text_mask, box, REPAIR_EXPAND_PX)
+        roi, local_text, _ = _block_roi(classification_mask, box, REPAIR_EXPAND_PX)
         block_repair = cv2.dilate(local_text, repair_kernel) > 0
         record['ignored_boundary_pixels'] = 0
         record['is_solid'] = bool(np.all((overlay[roi][:, :, 3] > 0)[block_repair]))
@@ -981,7 +994,8 @@ def _detect_with_optional_bubbles(detector, image, enabled):
     kwargs = {'keep_undetected_mask': True}
     # Inspect the explicit API on the type, rather than inventing a capability
     # on generic dynamic proxies (including legacy detector mocks).
-    if enabled and callable(getattr(type(detector), 'detect_with_bubbles', None)):
+    if (enabled or getattr(detector, 'force_sfx_other', False) is True) and callable(
+            getattr(type(detector), 'detect_with_bubbles', None)):
         result, shared = detector.detect_with_bubbles(image, **kwargs)
     else:
         result = detector(image, **kwargs)
@@ -1141,7 +1155,8 @@ def regenerate_image_from_mask(img_path, paths, mask=None, *, reclassify=False,
     jpeg_source = Path(img_path).suffix.lower() in ('.jpg', '.jpeg')
     overlay, other, sample, diagnostics = _solid_overlay_from_mask(
         image, mask, polygons, settings['shrink_percent']/100,
-        jpeg_source=jpeg_source, bubble_direct_white=settings['direct_white'])
+        jpeg_source=jpeg_source, bubble_direct_white=settings['direct_white'],
+        force_sfx_mask=getattr(shared_bubbles, 'force_sfx_mask', None))
     locked = old['edited'] > 0
     overlay[locked] = old['overlay'][locked]
     other[locked] = old['other'][locked]

@@ -35,8 +35,7 @@ class HighResOnlyTests(unittest.TestCase):
                 settings.setValue(f'detector/{old_model}/inpaint_mask_dilate', 63)
                 widget = ui.DetectorSelectorWidget(settings)
                 try:
-                    self.assertEqual(list(widget.buttons), ['rfdetr'])
-                    self.assertTrue(widget.buttons['rfdetr'].isChecked())
+                    self.assertFalse(widget.findChildren(ui.QRadioButton))
                     self.assertEqual(widget.selected_detector(), 'rfdetr')
                     self.assertEqual(widget.selected_detector_params(), {
                         'device': 'auto', 'inpaint_mask_dilate': 2, 'mask_mode': 'text_onomatopoeia'})

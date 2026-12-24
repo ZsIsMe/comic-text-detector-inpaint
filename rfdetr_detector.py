@@ -49,6 +49,7 @@ class BubblePrediction:
     polygons: list[np.ndarray]
     error: str | None = None
     predictor: RfDetrSegDetector | None = None
+    force_sfx_mask: np.ndarray | None = None
 
 
 def bubble_polygons(detections, shape) -> list[np.ndarray]:
@@ -100,6 +101,7 @@ class RfDetrSegDetector:
         mask_unification_method: str = 'none',
         mask_mode: str = 'text_onomatopoeia',
         class_thresholds: dict[str, float] | None = None,
+        force_sfx_other: bool = False,
     ) -> None:
         path = Path(model_path)
         if not path.is_file():
@@ -117,6 +119,9 @@ class RfDetrSegDetector:
         self.inpaint_mask_dilate = max(0, int(inpaint_mask_dilate))
         self.mask_unification_method = mask_unification_method
         self.mask_mode = mask_mode
+        if type(force_sfx_other) is not bool:
+            raise ValueError('force_sfx_other 必須為布林值。')
+        self.force_sfx_other = force_sfx_other
         self.class_thresholds = dict(CLASS_THRESHOLDS)
         self.class_thresholds.update(class_thresholds or {})
         self._model = None
@@ -176,8 +181,9 @@ class RfDetrSegDetector:
                 masks[name] |= instance_mask
         return masks
 
-    def _result(self, detections, shape):
-        masks = self._masks_from_detections(detections, shape)
+    def _result(self, detections, shape, masks=None):
+        if masks is None:
+            masks = self._masks_from_detections(detections, shape)
         mask = np.zeros(shape, dtype=bool)
         for name in MASK_MODES[self.mask_mode]:
             mask |= masks[name]
@@ -192,7 +198,14 @@ class RfDetrSegDetector:
     def detect_with_bubbles(self, image, **kwargs):
         """Return the normal text result and this call's separate bubble geometry."""
         detections = self._predict(image, with_bubbles=True)
-        result = self._result(detections, image.shape[:2])
+        masks = self._masks_from_detections(detections, image.shape[:2])
+        result = self._result(detections, image.shape[:2], masks)
+        forced = None
+        if self.force_sfx_other and 'onomatopoeia' in MASK_MODES[self.mask_mode]:
+            forced = masks['onomatopoeia'].astype(np.uint8) * 255
+            if self.inpaint_mask_dilate > 0:
+                forced = cv2.dilate(forced, np.ones(
+                    (self.inpaint_mask_dilate, self.inpaint_mask_dilate), np.uint8))
         try:
             polygons = bubble_polygons(detections, image.shape[:2])
             error = None
@@ -200,7 +213,7 @@ class RfDetrSegDetector:
             # Bad bubble geometry must not discard otherwise valid text masks.
             polygons, error = [], str(exc)
         return result, BubblePrediction(
-            source_key(image), model_signature(self.model_path), polygons, error, self)
+            source_key(image), model_signature(self.model_path), polygons, error, self, forced)
 
     def __call__(
         self,

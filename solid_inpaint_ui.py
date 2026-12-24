@@ -3500,46 +3500,8 @@ class DetectorSelectorWidget(QWidget):
     def __init__(self, settings: QSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
-        self.setMinimumWidth(500)
-
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 16)
-        layout.setSpacing(12)
-
-        description = QLabel('使用 Koharu Layout HighRes 偵測文字，並調整偵測設定。')
-        description.setWordWrap(True)
-        layout.addWidget(description)
-
-        self.group = QButtonGroup(self)
-        self.buttons: dict[str, QRadioButton] = {}
-        saved_detector = str(self.settings.value('detector/last_name', DEFAULT_DETECTOR))
-        if saved_detector not in DETECTOR_LABELS:
-            saved_detector = DEFAULT_DETECTOR
-        options = ((
-            DETECTOR_RFDETR,
-            f'{DETECTOR_LABELS[DETECTOR_RFDETR]}（Koharu Layout HighRes）',
-            'Koharu Layout HighRes（1920 × 1920）；輸出文字、狀聲詞、氣泡與分格的實例分割 Mask。',
-        ),)
-        for detector_name, label, detail in options:
-            frame = QFrame()
-            frame.setFrameShape(QFrame.Shape.StyledPanel)
-            option_layout = QVBoxLayout(frame)
-            option_layout.setContentsMargins(14, 10, 14, 10)
-            option_layout.setSpacing(4)
-
-            radio = QRadioButton(label)
-            radio.setChecked(detector_name == saved_detector)
-            self.group.addButton(radio)
-            self.buttons[detector_name] = radio
-            option_layout.addWidget(radio)
-
-            detail_label = QLabel(detail)
-            detail_label.setWordWrap(True)
-            detail_label.setIndent(22)
-            detail_label.setProperty('secondary', True)
-            option_layout.addWidget(detail_label)
-            layout.addWidget(frame)
-
+        layout.setContentsMargins(0, 0, 0, 0)
         self.rfdetr_config_frame = QFrame()
         self.rfdetr_config_frame.setFrameShape(QFrame.Shape.StyledPanel)
         rfdetr_config_layout = QGridLayout(self.rfdetr_config_frame)
@@ -3547,7 +3509,7 @@ class DetectorSelectorWidget(QWidget):
         rfdetr_config_layout.setHorizontalSpacing(14)
         rfdetr_config_layout.setVerticalSpacing(10)
 
-        rfdetr_config_title = QLabel('RF-DETR HighRes 設定')
+        rfdetr_config_title = QLabel('Koharu Layout HighRes')
         rfdetr_config_title_font = rfdetr_config_title.font()
         rfdetr_config_title_font.setBold(True)
         rfdetr_config_title.setFont(rfdetr_config_title_font)
@@ -3573,14 +3535,14 @@ class DetectorSelectorWidget(QWidget):
         self.rfdetr_dilate_spin.setValue(saved_rfdetr_params['inpaint_mask_dilate'])
         rfdetr_config_layout.addWidget(self.rfdetr_dilate_spin, 2, 1)
 
-        rfdetr_config_layout.addWidget(QLabel('塗白範圍'), 3, 0)
+        rfdetr_config_layout.addWidget(QLabel('偵測類別'), 3, 0)
         self.rfdetr_mask_mode_combo = QComboBox()
-        self.rfdetr_mask_mode_combo.addItem('文字 + 狀聲詞', 'text_onomatopoeia')
+        self.rfdetr_mask_mode_combo.addItem('文字 + 擬聲詞', 'text_onomatopoeia')
         self.rfdetr_mask_mode_combo.addItem('僅文字', 'text')
-        self.rfdetr_mask_mode_combo.addItem('僅狀聲詞', 'onomatopoeia')
+        self.rfdetr_mask_mode_combo.addItem('僅擬聲詞', 'onomatopoeia')
         self.rfdetr_mask_mode_combo.addItem('全部四類（含氣泡、分格）', 'all')
         self.rfdetr_mask_mode_combo.setToolTip(
-            '決定哪些類別要塗白：氣泡與分格通常不應塗白，僅在需要完整清空頁面時使用。'
+            '決定哪些類別要去除：氣泡與分格通常不應塗白，僅在需要完整清空頁面時使用。'
         )
         rfdetr_mask_mode_index = self.rfdetr_mask_mode_combo.findData(saved_rfdetr_params['mask_mode'])
         self.rfdetr_mask_mode_combo.setCurrentIndex(max(0, rfdetr_mask_mode_index))
@@ -3619,32 +3581,28 @@ class DetectorSelectionDialog(QDialog):
         self.image_paths = list(image_paths or [])
         self.setWindowTitle('偵測並生成')
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        title = QLabel('偵測並生成')
-        title_font = title.font()
-        title_font.setBold(True)
-        title_font.setPointSize(title_font.pointSize() + 2)
-        title.setFont(title_font)
-        title.setContentsMargins(20, 18, 20, 0)
-        layout.addWidget(title)
-
-        self.selector = DetectorSelectorWidget(settings, self)
-        self.buttons = self.selector.buttons
-        self.rfdetr_config_frame = self.selector.rfdetr_config_frame
+        layout.setContentsMargins(14, 14, 14, 12)
+        layout.setSpacing(12)
+        self.setStyleSheet("""
+            QCheckBox { background: transparent; spacing: 6px; }
+            QCheckBox::indicator:unchecked {
+                border: 1px solid #8196a6; border-radius: 3px; background: #141b22;
+            }
+            QCheckBox:disabled, QLabel[secondary="true"] { color: #99aab8; }
+            QDoubleSpinBox { background: #242b33; border: 1px solid #3a4551;
+                             border-radius: 5px; padding: 5px 8px; }
+        """)
         content = QWidget()
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(10)
+        content_layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        content_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         range_frame = QFrame()
-        range_frame.setFrameShape(QFrame.Shape.StyledPanel)
         range_layout = QGridLayout(range_frame)
-        range_layout.setContentsMargins(20, 14, 20, 16)
-        range_title = QLabel('偵測範圍')
-        range_title_font = range_title.font()
-        range_title_font.setBold(True)
-        range_title.setFont(range_title_font)
-        range_layout.addWidget(range_title, 0, 0, 1, 4)
+        range_layout.setContentsMargins(14, 12, 14, 12)
+        range_layout.setHorizontalSpacing(14)
+        range_layout.setVerticalSpacing(10)
         self.start_page_spin = QSpinBox()
         self.end_page_spin = QSpinBox()
         for spin in (self.start_page_spin, self.end_page_spin):
@@ -3659,55 +3617,54 @@ class DetectorSelectionDialog(QDialog):
         range_layout.addWidget(QLabel('結束頁'), 1, 2)
         range_layout.addWidget(self.end_page_spin, 1, 3)
         self.page_range_hint = QLabel()
-        self.page_range_hint.setWordWrap(True)
+        self.page_range_hint.setTextFormat(Qt.TextFormat.PlainText)
         self.page_range_hint.setProperty('secondary', True)
         range_layout.addWidget(self.page_range_hint, 2, 0, 1, 4)
         self.start_page_spin.valueChanged.connect(self._start_page_changed)
         self.end_page_spin.valueChanged.connect(self._end_page_changed)
         self._update_page_range_hint()
         content_layout.addWidget(range_frame)
-        mode_frame = QFrame()
-        mode_frame.setFrameShape(QFrame.Shape.StyledPanel)
-        mode_layout = QVBoxLayout(mode_frame)
-        mode_layout.setContentsMargins(20, 14, 20, 16)
-        mode_layout.addWidget(QLabel('處理模式'))
+        range_layout.addWidget(QLabel('處理模式'), 0, 0)
         self.processing_mode = QComboBox()
         self.processing_mode.addItem('偵測並去字', 'detect')
         self.processing_mode.addItem('保留原圖（不去字）', 'keep_original')
-        mode_layout.addWidget(self.processing_mode)
+        range_layout.addWidget(self.processing_mode, 0, 1, 1, 3)
         self.processing_mode_hint = QLabel('不進行偵測，清空所選頁面的全部 Mask，並標記為已處理。')
         self.processing_mode_hint.setWordWrap(True)
         self.processing_mode_hint.setProperty('secondary', True)
         self.processing_mode_hint.hide()
-        mode_layout.addWidget(self.processing_mode_hint)
-        content_layout.addWidget(mode_frame)
+        range_layout.addWidget(self.processing_mode_hint, 3, 0, 1, 4)
+
+        self.selector = DetectorSelectorWidget(settings, self)
+        self.force_sfx_other = QCheckBox('對擬聲詞強制使用圖像修補')
+        self.force_sfx_other.setToolTip('擬聲詞一律標為圖像修補，優先於純色和氣泡填充。保留人工修改。')
+        self.force_sfx_other.setChecked(settings.value('detector/rfdetr/force_sfx_other', False, type=bool))
+        mode = self.selector.rfdetr_mask_mode_combo
+        self.force_sfx_other.setEnabled(mode.currentData() != 'text')
+        mode.currentIndexChanged.connect(
+            lambda: self.force_sfx_other.setEnabled(mode.currentData() != 'text'))
+        self.selector.rfdetr_config_frame.layout().addWidget(self.force_sfx_other, 4, 1)
         content_layout.addWidget(self.selector)
         self.bubble_frame = QFrame()
         self.bubble_frame.setFrameShape(QFrame.Shape.StyledPanel)
-        bubble_layout = QVBoxLayout(self.bubble_frame)
-        bubble_layout.setContentsMargins(20, 14, 20, 16)
-        bubble_title = QLabel('氣泡填充')
-        bubble_title_font = bubble_title.font()
-        bubble_title_font.setBold(True)
-        bubble_title.setFont(bubble_title_font)
-        bubble_layout.addWidget(bubble_title)
+        bubble_layout = QGridLayout(self.bubble_frame)
+        bubble_layout.setContentsMargins(14, 12, 14, 12)
+        bubble_layout.setHorizontalSpacing(14)
+        bubble_layout.setVerticalSpacing(10)
         values = solid_settings if solid_settings is not None else self._saved_solid_settings()
-        self.bubble_enabled = QCheckBox('啟用氣泡填充（Koharu Layout HighRes）')
+        self.bubble_enabled = QCheckBox('啟用氣泡填充')
         self.bubble_enabled.setChecked(values['enabled'])
-        bubble_layout.addWidget(self.bubble_enabled)
+        bubble_layout.addWidget(self.bubble_enabled, 0, 0)
         self.bubble_direct_white = QCheckBox('直接對氣泡塗白')
         self.bubble_direct_white.setChecked(values.get('direct_white', True))
         self.bubble_direct_white.setEnabled(self.bubble_enabled.isChecked())
         self.bubble_enabled.toggled.connect(self.bubble_direct_white.setEnabled)
-        bubble_layout.addWidget(self.bubble_direct_white)
-        hint = QLabel('勾選「直接對氣泡塗白」時，HighRes 偵測到的氣泡會直接塗白，即使沒有文字或只有圖像修補文字。\n'
-                      '取消此子選項時，只有氣泡內已有純色填充文字，才以該文字的底色填滿氣泡。'
-                      '兩種模式都保留內縮邊框及人工修改與擦除。')
-        hint.setWordWrap(True)
-        hint.setProperty('secondary', True)
-        bubble_layout.addWidget(hint)
-        row = QHBoxLayout()
-        row.addWidget(QLabel('氣泡內縮（每個氣泡短邊）'))
+        self.bubble_direct_white.setToolTip(
+            '勾選時連空氣泡也會塗白。取消時只填充含純色文字的氣泡，沿用文字底色。')
+        bubble_layout.addWidget(self.bubble_direct_white, 0, 1)
+        shrink_label = QLabel('氣泡內縮')
+        shrink_label.setToolTip('依每個氣泡的短邊計算。')
+        bubble_layout.addWidget(shrink_label, 1, 0)
         self.bubble_shrink = QDoubleSpinBox()
         self.bubble_shrink.setRange(0, 10)
         self.bubble_shrink.setDecimals(1)
@@ -3717,15 +3674,20 @@ class DetectorSelectionDialog(QDialog):
         self.bubble_shrink.setToolTip('預設 2%；這是邊框保留寬度，不是純色靈敏度。')
         self.bubble_shrink.setEnabled(self.bubble_enabled.isChecked())
         self.bubble_enabled.toggled.connect(self.bubble_shrink.setEnabled)
-        row.addWidget(self.bubble_shrink)
-        bubble_layout.addLayout(row)
+        bubble_layout.addWidget(self.bubble_shrink, 1, 1)
+        bubble_layout.setColumnStretch(1, 1)
         content_layout.addWidget(self.bubble_frame)
+        label_width = max(self.bubble_enabled.sizeHint().width(), self.fontMetrics().horizontalAdvance('Mask 膨脹尺寸'))
+        for grid in (range_layout, self.selector.rfdetr_config_frame.layout(), bubble_layout):
+            grid.setColumnMinimumWidth(0, label_width)
+        range_layout.setColumnStretch(1, 1)
+        range_layout.setColumnStretch(3, 1)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet('QScrollArea { border: none; background: transparent; }')
         scroll.setWidget(content)
         layout.addWidget(scroll, 1)
-        self.resize(620, min(800, int(self.screen().availableGeometry().height() * 0.9)))
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -3737,15 +3699,23 @@ class DetectorSelectionDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.processing_mode.currentIndexChanged.connect(self._processing_mode_changed)
+        self.ensurePolished()
+        height = content.sizeHint().height() + buttons.sizeHint().height() + 44
+        screen = self.screen().availableGeometry()
+        self.detect_height = min(height, int(screen.height() * 0.9))
+        self.resize(min(540, screen.width()), self.detect_height)
 
     def selected_processing_mode(self) -> str:
         return self.processing_mode.currentData()
 
     def _processing_mode_changed(self) -> None:
         detecting = self.selected_processing_mode() == 'detect'
+        self.selector.setVisible(detecting)
+        self.bubble_frame.setVisible(detecting)
         self.selector.setEnabled(detecting)
         self.bubble_frame.setEnabled(detecting)
         self.processing_mode_hint.setVisible(not detecting)
+        self.resize(self.width(), self.detect_height if detecting else min(250, self.detect_height))
         self.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).setText(
             '開始偵測' if detecting else '開始處理'
         )
@@ -3768,16 +3738,20 @@ class DetectorSelectionDialog(QDialog):
             self.page_range_hint.setText('沒有可處理的圖片。')
             return
         first, last = self.selected_page_range()
-        self.page_range_hint.setText(
-            f'{Path(self.image_paths[first - 1]).name} → {Path(self.image_paths[last - 1]).name}'
-            f'\n按左側列表順序，共 {last - first + 1} 頁（總共 {len(self.image_paths)} 頁）。'
-        )
+        names = [Path(self.image_paths[i - 1]).name for i in (first, last)]
+        self.page_range_hint.setToolTip(' → '.join(names))
+        metrics = self.page_range_hint.fontMetrics()
+        compact = [metrics.elidedText(name, Qt.TextElideMode.ElideMiddle, 155) for name in names]
+        self.page_range_hint.setText(f'{compact[0]} → {compact[1]}    共 {last - first + 1} 頁')
 
     def selected_detector(self) -> str:
         return self.selector.selected_detector()
 
     def selected_detector_params(self) -> dict:
-        return self.selector.selected_detector_params()
+        params = self.selector.selected_detector_params()
+        if self.force_sfx_other.isEnabled() and self.force_sfx_other.isChecked():
+            params['force_sfx_other'] = True
+        return params
 
     def _saved_solid_settings(self) -> dict:
         try:
@@ -3796,6 +3770,7 @@ class DetectorSelectionDialog(QDialog):
         if self.selected_processing_mode() != 'detect':
             return
         self.selector.save_settings()
+        self.settings.setValue('detector/rfdetr/force_sfx_other', self.force_sfx_other.isChecked())
         for key, value in self.selected_solid_settings().items():
             self.settings.setValue(f'bubble/{key}', value)
         self.settings.sync()
@@ -3825,13 +3800,12 @@ class AddDetectionDialog(QDialog):
         layout.addWidget(title)
 
         self.selector = DetectorSelectorWidget(settings, self)
-        self.buttons = self.selector.buttons
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(self.selector)
         layout.addWidget(scroll, 1)
-        self.resize(620, min(850, int(self.screen().availableGeometry().height() * 0.9)))
+        self.resize(560, min(580, int(self.screen().availableGeometry().height() * 0.9)))
 
         add_frame = QFrame()
         add_frame.setFrameShape(QFrame.Shape.StyledPanel)

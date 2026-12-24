@@ -47,9 +47,7 @@ class UnifiedDetectionTests(unittest.TestCase):
         self.assertFalse(dialog.bubble_shrink.isEnabled())
         self.assertFalse(dialog.bubble_direct_white.isEnabled())
         self.assertTrue(dialog.bubble_direct_white.isChecked())
-        for button in dialog.buttons.values():
-            button.setChecked(True)
-            self.assertEqual(dialog.selected_solid_settings(),
+        self.assertEqual(dialog.selected_solid_settings(),
                              {'enabled': False, 'shrink_percent': 6.0, 'direct_white': True})
         dialog.bubble_enabled.setChecked(True)
         self.assertTrue(dialog.bubble_shrink.isEnabled())
@@ -118,6 +116,40 @@ class UnifiedDetectionTests(unittest.TestCase):
             self.w.run_or_load()
         self.assertEqual(ui.DetectorSelectionDialog(self.w.settings).selected_solid_settings(), {
             'enabled': False, 'shrink_percent': 4.5, 'direct_white': False})
+
+    def test_force_sfx_preference_applies_only_to_detection_including_sfx(self):
+        dialog = ui.DetectorSelectionDialog(self.w.settings, image_paths=self.w.imglist)
+        self.assertFalse(dialog.force_sfx_other.isChecked())
+        dialog.force_sfx_other.setChecked(True)
+        self.assertTrue(dialog.selected_detector_params()['force_sfx_other'])
+        dialog.save_settings()
+        reopened = ui.DetectorSelectionDialog(self.w.settings, image_paths=self.w.imglist)
+        self.assertTrue(reopened.force_sfx_other.isChecked())
+        mode = reopened.selector.rfdetr_mask_mode_combo
+        mode.setCurrentIndex(mode.findData('text'))
+        self.assertFalse(reopened.force_sfx_other.isEnabled())
+        self.assertNotIn('force_sfx_other', reopened.selected_detector_params())
+        mode.setCurrentIndex(mode.findData('onomatopoeia'))
+        self.assertTrue(reopened.selected_detector_params()['force_sfx_other'])
+        reopened.processing_mode.setCurrentIndex(1)
+        self.assertFalse(reopened.force_sfx_other.isVisibleTo(reopened))
+        dialog.close()
+        reopened.close()
+
+    def test_compact_dialog_fits_long_names_and_keeps_actions_visible(self):
+        paths = ['a' * 120 + '.jpg', 'b' * 120 + '.jpg']
+        dialog = ui.DetectorSelectionDialog(self.w.settings, self.w, image_paths=paths)
+        dialog.show()
+        self.addCleanup(dialog.close)
+        ui.QApplication.processEvents()
+        scroll = dialog.findChild(ui.QScrollArea)
+        self.assertEqual(scroll.verticalScrollBar().maximum(), 0)
+        self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
+        self.assertIn(paths[0], dialog.page_range_hint.toolTip())
+        dialog.resize(540, 300)
+        ui.QApplication.processEvents()
+        self.assertGreater(scroll.verticalScrollBar().maximum(), 0)
+        self.assertTrue(dialog.rect().contains(dialog.findChild(QDialogButtonBox).geometry()))
 
     def test_page_range_defaults_to_all_and_tracks_file_names(self):
         paths = ['01.png', '03.png', '10.jpg', '20.jpg']
